@@ -9,4 +9,4 @@ platformio>=6.1
 pyserial>=3.5
 # Field logging (needs a Meshtastic node on USB/serial) — optional:
 # meshtastic>=2.3
-# pypubsub>=4.0
+#pypubsub>=4.0
