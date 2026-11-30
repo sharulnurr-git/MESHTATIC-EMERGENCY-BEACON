@@ -7,6 +7,8 @@ pytest>=8.0
 # Firmware build/flash (tools/firmware_flash.py):
 platformio>=6.1
 pyserial>=3.5
-# Field logging (needs a Meshtastic node on USB/serial) — optional:
-# meshtastic>=2.3
-#pypubsub>=4.0
+# Field logging, ping test, PKI key pinning (needs a Meshtastic node on USB/serial):
+meshtastic>=2.5
+pypubsub>=4.0
+cryptography>=42.0
+openpyxl>=3.1

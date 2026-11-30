@@ -36,3 +36,7 @@ data/field/*.csv
 # Node config exports contain channel PSKs
 data/field/*.yaml
 
+# PKI keystore (PRIVATE KEYS, tools/node_keys.py) + hasil uji ping
+data/field/keystore*.json
+data/field/pingtest_*.json
+data/field/*.xlsx

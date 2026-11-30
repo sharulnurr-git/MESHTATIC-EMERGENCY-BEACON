@@ -12,7 +12,7 @@ Meshtastic stock firmware covers LoRa mesh, GPS position broadcast and routing. 
 | Auto-trigger capsize (> 70°) | Tilt > 70° selama 5 s → `SOS CAPSIZE`, diulang tiap 60 s. Batal bila tilt < 60° selama 5 s → `SOS CLEARED`. |
 | Posisi | Bila belum ada posisi, pesan memakai teks `NOFIX` sebagai pengganti `0.0000000,0.0000000`. |
 
-## State machine kemiringan (satu-satunya)
+## State machine kemiringan
 
 ```
 AMAN --(tilt > 45°)--> MIRING --(tilt > 70° selama 5 s)--> CAPSIZE
@@ -20,13 +20,6 @@ AMAN --(tilt > 45°)--> MIRING --(tilt > 70° selama 5 s)--> CAPSIZE
  +---(tilt < 40°)--------+                                    |
  +----------(tilt < 60° selama 5 s, kirim SOS CLEARED)--------+
 ```
-
-| Transisi | Pesan mesh |
-|---|---|
-| AMAN → MIRING | `PERINGATAN KAPAL MIRING >45deg <pos> X=.. Y=.. Z=..` |
-| MIRING → AMAN | `KAPAL AMAN: Kemiringan normal <pos> X=.. Y=.. Z=..` |
-| MIRING → CAPSIZE | `SOS CAPSIZE <pos> tilt=N X=.. Y=.. Z=..` |
-| CAPSIZE → MIRING/AMAN | `SOS CLEARED <pos> tilt=N X=.. Y=.. Z=..` |
 
 Catatan: `tilt=N` selalu sama dengan Z. X = roll, Y = pitch, Z = tilt total, semuanya relatif terhadap pose kalibrasi.
 
@@ -46,10 +39,6 @@ Catatan: `tilt=N` selalu sama dengan Z. X = roll, Y = pitch, Z = tilt total, sem
 | NEO-7M GPS RX | GPIO48 | (via `position.rx_gpio`) |
 | NEO-7M GPS TX | GPIO47 | (via `position.tx_gpio`) |
 
-## Konfigurasi (macro di MPU6050Sensor.h)
-
-`TILT_THRESHOLD_DEG 45`, `TILT_CLEAR_DEG 40`, `TILT_FILTER_ALPHA 0.1`, `CAPSIZE_TILT_TRIGGER_DEG 70`, `CAPSIZE_TILT_CLEAR_DEG 60`, `CAPSIZE_HOLD_MS 5000`, `CAPSIZE_REPEAT_MS 60000`, `CALIBRATION_HOLD_MS 4000`, `MUTE_HOLD_MS 10000`, `MUTE_ANNOUNCE_TO_MESH 1`, `MUTE_BLOCKS_CAPSIZE_SOS 1`.
-
 ## Migrasi
 
 Format kalibrasi di NVS berubah (vektor gravitasi, bukan offset sudut). Offset lama diabaikan, jadi **kalibrasi ulang sekali** setelah flash.
@@ -57,6 +46,9 @@ Format kalibrasi di NVS berubah (vektor gravitasi, bukan offset sudut). Offset l
 ## Build & flash
 
 ```powershell
-$env:PIP_USER = "0"
-python tools/firmware_flash.py --port COM10
+cd C:\esp32beacon\emergency-positioning-beacon-meshtatic
+pip install platformio pyserial meshtastic cryptography
+python tools\firmware_flash.py --port COM10 --label "Emergency Beacon"
 ```
+
+Untuk board baru atau flash penuh: tambahkan `--factory` (konfigurasi board akan dihapus). Untuk flash ulang tanpa membangun kembali: tambahkan `--skip-build`.

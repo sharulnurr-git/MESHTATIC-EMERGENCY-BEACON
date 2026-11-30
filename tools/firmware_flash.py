@@ -10,6 +10,13 @@ Needs: pip install platformio pyserial (first build downloads the ESP32 toolchai
 Update mode writes only otadata (0xe000) + app (0x10000), so channel/LoRa/position config survives.
 --factory erases the whole flash (config lost) and writes the merged factory image at 0x0.
 Verify reads the boot log and expects 'MPU6050 init ok'.
+
+PKI key (fix "Public Key Mismatch" pada Direct Message):
+Setiap flash memanggil tools/node_keys.py: key PKI board dibackup ke data/field/keystore.json SEBELUM flash
+dan dipulihkan + diverifikasi SESUDAH flash (juga setelah --factory / erase). Node ID tetap sama setelah flash,
+jadi peer tidak melihat public key baru. Board baru: keypair dibuat sekali lalu disimpan. Butuh
+`pip install meshtastic cryptography`. Lewati dengan --no-keys. Beri nama node dengan --label (gateway/buoy).
+    python tools/firmware_flash.py --port COM7 --label buoy
 """
 from __future__ import annotations
 
@@ -22,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _shared import ROOT  # noqa: E402
+import node_keys  # noqa: E402
 
 FW = ROOT / "firmware" / "meshtastic-fw"
 PIO_HOME = Path.home() / ".platformio"
@@ -103,6 +111,16 @@ def verify(port: str, secs: float) -> bool:
     return False
 
 
+def require_key_deps() -> None:
+    """Hentikan SEBELUM flash bila modul untuk backup key tidak ada (jangan diam-diam menghapus key)."""
+    import importlib.util
+
+    missing = [m for m in ("meshtastic", "cryptography") if importlib.util.find_spec(m) is None]
+    if missing:
+        sys.exit(f"Modul belum terpasang: {', '.join(missing)}. Jalankan: pip install meshtastic cryptography\n"
+                 f"(atau tambahkan --no-keys, tetapi DM ke peer akan mismatch setelah flash dengan erase)")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", required=True, help="serial port, e.g. COM7")
@@ -111,14 +129,25 @@ def main() -> None:
     ap.add_argument("--factory", action="store_true", help="erase flash + full image (new board, config lost)")
     ap.add_argument("--no-verify", action="store_true", help="skip boot-log MPU6050 check")
     ap.add_argument("--baud", type=int, default=921600)
+    ap.add_argument("--no-keys", action="store_true", help="jangan backup/pulihkan key PKI (tidak disarankan)")
+    ap.add_argument("--label", help="nama node untuk keystore, mis. gateway / buoy")
     a = ap.parse_args()
 
+    use_keys = not a.no_keys
+    if use_keys:
+        require_key_deps()
     ensure_source()
     if not a.skip_build:
         build(a.env)
     check_port(a.port)
+    if use_keys:
+        node_keys.backup_before_flash(a.port, a.label)
     flash(a.port, a.env, a.factory, a.baud)
-    if not a.no_verify and not verify(a.port, 30):
+    ok = a.no_verify or verify(a.port, 30)          # baca boot log dulu (muncul sekali per boot)...
+    keys_ok = True
+    if use_keys:                                    # ...baru pulihkan key (menulis config = reboot lagi)
+        keys_ok = node_keys.restore_after_flash(a.port, a.label)
+    if not (ok and keys_ok):
         sys.exit(1)
 
 
