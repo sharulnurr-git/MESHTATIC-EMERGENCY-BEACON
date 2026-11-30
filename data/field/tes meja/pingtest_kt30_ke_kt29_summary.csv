@@ -1,0 +1,2 @@
+point_m,mode,sent,ok,pdr_%,rssi_mean,rssi_min,rssi_max,snr_mean,snr_min,snr_max,snr_std,rtt_n,rtt_min_ms,rtt_mean_ms,rtt_median_ms,rtt_p95_ms,rtt_max_ms,rtt_std_ms,jitter_ms
+250.0,burst,100,100,100.0,-9.82,-11,-9,5.68,5.25,6.5,0.28,100,2228.0,2644.38,2538.75,2907.34,11176.2,880.02,360.43
